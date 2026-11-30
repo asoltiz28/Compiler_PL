@@ -141,7 +141,6 @@ class AnalizadorSintactico:
         self.sincroniza({"PtoComa", "PR:INICIO", "EOF"})
         return False
 
-    # <ListaSentencias> -> { <Sentencia> ; }.
     def analiza_lista_sentencias(self, siguientes):
         while self._clave() in self.INICIO_SENTENCIA:
             self.analiza_sentencia()
@@ -227,7 +226,6 @@ class AnalizadorSintactico:
             correcto = self.analiza_expresion_simple() and correcto
         return correcto
 
-    # <ExpresionSimple> -> [ OpAdd ] <Termino> { OpAdd <Termino> }
     def analiza_expresion_simple(self):
         correcto = self.analiza_termino()
         while self._es("OpAdd") or self._es("PR:O"):
