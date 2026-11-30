@@ -140,7 +140,7 @@ class AnalizadorSintactico:
         self._error("PR:ENTERO, PR:REAL o PR:BOOLEANO")
         self.sincroniza({"PtoComa", "PR:INICIO", "EOF"})
         return False
-
+# lista_inst -> instrucción ; lista_inst | λ
     def analiza_lista_sentencias(self, siguientes):
         while self._clave() in self.INICIO_SENTENCIA:
             self.analiza_sentencia()
@@ -225,7 +225,8 @@ class AnalizadorSintactico:
             self.avanza()
             correcto = self.analiza_expresion_simple() and correcto
         return correcto
-
+    # expr_simple    -> término resto_exsimple
+    # resto_exsimple -> opsuma término resto_exsimple | O término resto_exsimple | λ
     def analiza_expresion_simple(self):
         correcto = self.analiza_termino()
         while self._es("OpAdd") or self._es("PR:O"):
