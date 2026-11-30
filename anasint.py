@@ -15,7 +15,7 @@ class AnalizadorSintactico:
         "Identif", "PR:SI", "PR:MIENTRAS", "PR:LEE", "PR:ESCRIBE",
         "PR:INICIO",
     }
-    INICIO_EXPRESION = {"Identif", "Numero", "ParentAp", "OpAdd",
+    INICIO_EXPRESION = {"Identif", "Numero", "ParentAp",
                         "PR:NO", "PR:CIERTO", "PR:FALSO"}
     SINCRONIZACION = {"PtoComa", "PR:FIN", "PR:SINO", "EOF"}
 
@@ -150,9 +150,6 @@ class AnalizadorSintactico:
                                 {"PtoComa", "EOF"})
                 if self._es("PtoComa"):
                     self.avanza()
-        # Un punto y coma final es válido antes de FIN o SINO.
-        while self._es("PtoComa"):
-            self.avanza()
 
     # instrucción -> inst_simple | inst_es
     #              | SI expresión ENTONCES instrucciones SINO instrucciones
@@ -232,8 +229,6 @@ class AnalizadorSintactico:
 
     # <ExpresionSimple> -> [ OpAdd ] <Termino> { OpAdd <Termino> }
     def analiza_expresion_simple(self):
-        if self._es("OpAdd"):
-            self.avanza()
         correcto = self.analiza_termino()
         while self._es("OpAdd") or self._es("PR:O"):
             self.avanza()
