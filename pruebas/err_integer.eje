@@ -1,0 +1,5 @@
+PROGRAMA p;
+VAR x:INTEGER;
+INICIO
+  x := 1;
+FIN.

@@ -1,0 +1,5 @@
+PROGRAMA p;
+VAR x,y:ENTERO; b:BOOLEANO; r:REAL;
+INICIO
+x := 5 % 2 - 7 / 3; b := x <> y; b := x = y; b := x <= y;
+FIN.

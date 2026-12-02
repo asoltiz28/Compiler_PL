@@ -1,0 +1,6 @@
+PROGRAMA p;
+VAR x,y:ENTERO; b:BOOLEANO; r:REAL;
+INICIO
+SI x ENTONCES x := 1;
+  y := ;
+FIN.
