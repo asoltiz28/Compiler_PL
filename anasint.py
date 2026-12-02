@@ -299,6 +299,6 @@ if __name__ == "__main__":
     analizador_lexico = analex.AnalizadorLexico(flujo.Flujo(str(fichero)))
     sintactico = AnalizadorSintactico(analizador_lexico)
     if sintactico.analiza_programa():
-        print(f"Analisis sintactico SATISFACTORIO. Fichero: {fichero}")
+        print(f"Analisis sintactico SATISFACTORIO. Fichero: {fichero} CORRECTO")
     else:
-        print(f"Analisis sintactico CON ERRORES. Fichero: {fichero}")
+        print(f"Analisis sintactico CON ERRORES. Fichero: {fichero} ERRONEO")
