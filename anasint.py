@@ -13,16 +13,17 @@ class AnalizadorSintactico:
 
     INICIO_SENTENCIA = {
         "Identif", "PR:SI", "PR:MIENTRAS", "PR:LEE", "PR:ESCRIBE",
-        "PR:INICIO",
     }
     INICIO_EXPRESION = {"Identif", "Numero", "ParentAp",
                         "PR:NO", "PR:CIERTO", "PR:FALSO"}
+    INICIO_TIPO = {"PR:ENTERO", "PR:REAL", "PR:BOOLEANO"}
     SINCRONIZACION = {"PtoComa", "PR:FIN", "PR:SINO", "EOF"}
 
     def __init__(self, lexico):
         self.lexico = lexico
         self.errores = 0
         self.token_actual = None
+        self._ultimo_token_con_error = None
         self.avanza()
 
     # Obtiene el siguiente componente léxico.
@@ -64,6 +65,9 @@ class AnalizadorSintactico:
             self.avanza()
 
     def _error(self, esperado):
+        if self.token_actual is self._ultimo_token_con_error:
+            return
+        self._ultimo_token_con_error = self.token_actual
         linea = getattr(self.token_actual, "linea", 0)
         print(
             f"ERROR SINTACTICO (linea {linea}): se esperaba {esperado}; "
@@ -78,12 +82,17 @@ class AnalizadorSintactico:
             return True
         if isinstance(categoria_esperada, (set, frozenset, tuple, list)):
             esperado = "uno de " + ", ".join(sorted(categoria_esperada))
-            sincronizacion = set(categoria_esperada) | {"EOF"}
+            sincronizacion = (set(categoria_esperada) | self.SINCRONIZACION |
+                              self.INICIO_SENTENCIA | self.INICIO_TIPO)
         else:
             esperado = categoria_esperada
-            sincronizacion = {categoria_esperada, "EOF"}
+            sincronizacion = ({categoria_esperada} | self.SINCRONIZACION |
+                              self.INICIO_SENTENCIA | self.INICIO_TIPO)
         self._error(esperado)
         self.sincroniza(sincronizacion)
+        if self._es(categoria_esperada):
+            self.avanza()
+            return True
         return False
 
     # Programa -> PROGRAMA id ; decl_var instrucciones .
@@ -113,6 +122,9 @@ class AnalizadorSintactico:
             self.analiza_declaracion()
             while self._es("Identif"):
                 self.analiza_declaracion()
+            if self._es("PR:VAR"):
+                self._error("PR:INICIO")
+                self.sincroniza({"PR:INICIO", "EOF"})
 
     # Una declaración: lista_id : tipo_std ;
     # lista_id -> id resto_listaid
@@ -149,6 +161,11 @@ class AnalizadorSintactico:
                                 {"PtoComa", "EOF"})
                 if self._es("PtoComa"):
                     self.avanza()
+    # instrucciones -> INICIO lista_inst FIN | instrucción
+    def analiza_instrucciones(self):
+        if self._es("PR:INICIO"):
+            return self.analiza_bloque()
+        return self.analiza_sentencia()
 
     # instrucción -> inst_simple | inst_es
     #              | SI expresión ENTONCES instrucciones SINO instrucciones
@@ -165,8 +182,6 @@ class AnalizadorSintactico:
             self.analiza_mientras()
         elif self._es("PR:LEE") or self._es("PR:ESCRIBE"):
             self.analiza_entrada_salida()
-        elif self._es("PR:INICIO"):
-            self.analiza_bloque()
         else:
             self._error("inicio de sentencia")
             self.sincroniza(self.SINCRONIZACION | self.INICIO_SENTENCIA)
@@ -184,9 +199,9 @@ class AnalizadorSintactico:
         self.analiza_expresion()
         #self.comprueba("ParentCi")
         self.comprueba("PR:ENTONCES")
-        self.analiza_sentencia()
-        self.comprueba("PR:SINO")
-        self.analiza_sentencia()
+        self.analiza_instrucciones()
+        if self.comprueba("PR:SINO"):
+            self.analiza_instrucciones()
 
         #if self._es("PR:SINO"):
             #self.avanza()
@@ -199,7 +214,7 @@ class AnalizadorSintactico:
         self.analiza_expresion()
         #self.comprueba("ParentCi")
         self.comprueba("PR:HACER")
-        self.analiza_sentencia()
+        self.analiza_instrucciones()
 
     # inst_es -> LEE ( id ) | ESCRIBE ( expr_simple )
     def analiza_entrada_salida(self):
