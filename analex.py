@@ -159,6 +159,9 @@ class AnalizadorLexico:
             if caracter in "<>":
                 siguiente = self._leer()
                 operador = caracter
+                # La gramática solo admite <=, >= y <>. En particular, >> no
+                # es un operador léxico: devolver el segundo '>' genera dos
+                # tokens válidos y deja que el sintáctico detecte el sobrante.
                 if siguiente == "=" or (caracter == "<" and siguiente == ">"):
                     operador += siguiente
                 elif siguiente:

@@ -11,18 +11,24 @@ import flujo
 class AnalizadorSintactico:
     """Reconoce programas usando el analizador léxico recibido."""
 
+    # PRIMEROS(instruccion), según la gramática: un bloque no es instrucción
+    # suelta; INICIO solo aparece en instrucciones y en el cuerpo del programa.
     INICIO_SENTENCIA = {
         "Identif", "PR:SI", "PR:MIENTRAS", "PR:LEE", "PR:ESCRIBE",
     }
     INICIO_EXPRESION = {"Identif", "Numero", "ParentAp",
                         "PR:NO", "PR:CIERTO", "PR:FALSO"}
+    # PRIMEROS(tipo_std): conserva declaraciones válidas al recuperar un ':' ausente.
     INICIO_TIPO = {"PR:ENTERO", "PR:REAL", "PR:BOOLEANO"}
+    # Puntos de sincronización de listas y cuerpos (FOLLOW de sus producciones).
     SINCRONIZACION = {"PtoComa", "PR:FIN", "PR:SINO", "EOF"}
 
     def __init__(self, lexico):
         self.lexico = lexico
         self.errores = 0
         self.token_actual = None
+        # Evita informar dos veces el mismo token si varias comprobaciones
+        # consecutivas tropiezan con el mismo error sintáctico.
         self._ultimo_token_con_error = None
         self.avanza()
 
@@ -89,7 +95,11 @@ class AnalizadorSintactico:
             sincronizacion = ({categoria_esperada} | self.SINCRONIZACION |
                               self.INICIO_SENTENCIA | self.INICIO_TIPO)
         self._error(esperado)
+        # Modo pánico: avanzar hasta el terminal esperado o un inicio seguro
+        # (FIRST de instrucción/tipo) o un límite (FOLLOW como ';', FIN o SINO).
         self.sincroniza(sincronizacion)
+        # El terminal encontrado ya satisface esta producción: consumirlo aquí
+        # evita que el siguiente análisis vuelva a fallar en el mismo sitio.
         if self._es(categoria_esperada):
             self.avanza()
             return True
@@ -123,6 +133,8 @@ class AnalizadorSintactico:
             while self._es("Identif"):
                 self.analiza_declaracion()
             if self._es("PR:VAR"):
+                # decl_v repite declaraciones sin repetir VAR; INICIO delimita
+                # inequívocamente las declaraciones del cuerpo (PDF, apartado 2.1).
                 self._error("PR:INICIO")
                 self.sincroniza({"PR:INICIO", "EOF"})
 
@@ -163,6 +175,8 @@ class AnalizadorSintactico:
                     self.avanza()
     # instrucciones -> INICIO lista_inst FIN | instrucción
     def analiza_instrucciones(self):
+        # Producción instrucciones -> bloque | instrucción. Las listas llaman
+        # a analiza_sentencia directamente, por eso no aceptan bloques sueltos.
         if self._es("PR:INICIO"):
             return self.analiza_bloque()
         return self.analiza_sentencia()
@@ -200,6 +214,8 @@ class AnalizadorSintactico:
         #self.comprueba("ParentCi")
         self.comprueba("PR:ENTONCES")
         self.analiza_instrucciones()
+        # Si falta SINO, no analizar un cuerpo inexistente: permite recuperar
+        # en el separador y reportar después errores reales de la siguiente línea.
         if self.comprueba("PR:SINO"):
             self.analiza_instrucciones()
 
