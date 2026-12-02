@@ -159,7 +159,7 @@ class AnalizadorLexico:
             if caracter in "<>":
                 siguiente = self._leer()
                 operador = caracter
-                if siguiente and siguiente in "=>":
+                if siguiente == "=" or (caracter == "<" and siguiente == ">"):
                     operador += siguiente
                 elif siguiente:
                     self._devolver()
@@ -281,4 +281,3 @@ if __name__ == "__main__":
             break
     if analizador.errores:
         print(f"Errores lexicos: {analizador.errores}")
-        
