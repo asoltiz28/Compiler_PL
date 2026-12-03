@@ -6,7 +6,6 @@ from pathlib import Path
 
 import analex
 import flujo
-import AST_codigo as AST
 
 
 class AnalizadorSintactico:
@@ -31,6 +30,7 @@ class AnalizadorSintactico:
         # Evita informar dos veces el mismo token si varias comprobaciones
         # consecutivas tropiezan con el mismo error sintáctico.
         self._ultimo_token_con_error = None
+        self.tabla = simbolos.TablaSimbolos()
         self.avanza()
 
     # Obtiene el siguiente componente léxico.
@@ -81,6 +81,18 @@ class AnalizadorSintactico:
             f"se encontró {self._nombre_token()}"
         )
         self.errores += 1
+
+    #metodos de apoyo 
+    def _error_semantico(self,linea,mensaje):
+        print(f"ERROR SEMANTICO (linea {linea}): {mensaje}")
+        self.errores += 1
+
+    def declarar_variable(self, linea, tipo, nombre, clase):
+        if self.tabla.Exists(nombre):
+            self._error_semantico(linea, f"'{nombre}' ya está declarado")
+            return False
+        self.tabla.InsertSymbol(nombre, {"tipo": tipo, "clase": clase, "linea": linea})
+        return True
 
     # Comprueba un terminal y continúa aunque haya un error.
     def comprueba(self, categoria_esperada):
@@ -156,15 +168,16 @@ class AnalizadorSintactico:
         self.comprueba("DosPtos")
         self.analiza_tipo()
         return self.comprueba("PtoComa")
-
-    # tipo_std -> ENTERO | REAL | BOOLEANO
+    
+    # devuelve el tipo leido ("ENTERO", "REAL" o "BOOLEANO") o "ERROR" si no es ninguno de ellos.
     def analiza_tipo(self):
         if self._es({"PR:ENTERO", "PR:REAL", "PR:BOOLEANO"}):
+            tipo = self.token_actual.valor
             self.avanza()
-            return True
+            return tipo
         self._error("PR:ENTERO, PR:REAL o PR:BOOLEANO")
         self.sincroniza({"PtoComa", "PR:INICIO", "EOF"})
-        return False
+        return "ERROR"
 # lista_inst -> instrucción ; lista_inst | λ
     def analiza_lista_sentencias(self, siguientes):
         while self._clave() in self.INICIO_SENTENCIA:
