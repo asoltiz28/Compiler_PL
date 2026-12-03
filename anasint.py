@@ -161,12 +161,17 @@ class AnalizadorSintactico:
             if self._es("PtoComa"):
                 self.avanza()
             return False
+        ids = [self.token_actual]
         self.avanza()
         while self._es("Coma"):
             self.avanza()
-            self.comprueba("Identif")
+            token = self.token_actual
+            if self.comprueba("Identif"):
+                ids.append(token)
         self.comprueba("DosPtos")
-        self.analiza_tipo()
+        tipo = self.analiza_tipo()
+        for id_token in ids:
+            self.declarar_variable(id_token.linea, tipo, id_token.valor, "variable")    
         return self.comprueba("PtoComa")
     
     # devuelve el tipo leido ("ENTERO", "REAL" o "BOOLEANO") o "ERROR" si no es ninguno de ellos.
