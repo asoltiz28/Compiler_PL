@@ -1,0 +1,7 @@
+PROGRAMA semokpromocion;
+VAR i:ENTERO; r:REAL;
+INICIO
+r := i + 2.5;
+r := i / 2;
+ESCRIBE((i + 1) * 3.0);
+FIN.

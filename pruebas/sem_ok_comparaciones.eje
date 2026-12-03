@@ -1,0 +1,8 @@
+PROGRAMA semokcomparaciones;
+VAR i:ENTERO; r:REAL; b:BOOLEANO;
+INICIO
+b := i < r;
+b := i = r;
+b := CIERTO <> FALSO;
+b := (i + 1) >= 2.5;
+FIN.

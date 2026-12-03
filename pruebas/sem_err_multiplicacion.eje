@@ -1,0 +1,4 @@
+PROGRAMA semerrmultiplicacion;
+INICIO
+ESCRIBE(CIERTO * 2);
+FIN.

@@ -1,0 +1,4 @@
+PROGRAMA semerrcascada;
+INICIO
+ESCRIBE((CIERTO + 1) * FALSO);
+FIN.

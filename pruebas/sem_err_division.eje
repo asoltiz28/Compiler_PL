@@ -1,0 +1,4 @@
+PROGRAMA semerrdivision;
+INICIO
+ESCRIBE(1 / FALSO);
+FIN.

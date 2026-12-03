@@ -1,0 +1,4 @@
+PROGRAMA semerrresta;
+INICIO
+ESCRIBE(FALSO - 1);
+FIN.
