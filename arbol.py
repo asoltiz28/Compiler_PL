@@ -68,7 +68,6 @@ class arbol:
                 lineas += hijo._Lineas(nivel + 1, etiq)
         return lineas
 
-
 if __name__ == "__main__":
     # la raiz es el primer identificador insertado
     ts = arbol("m", {"tipo": "entero", "valor": 0})

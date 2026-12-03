@@ -294,6 +294,11 @@ class AnalizadorSintactico:
                          "PtoComa", "EOF"})
         return False
 
+    # Tipo de una variable según la tabla de símbolos.
+    # PROVISIONAL: devuelve siempre "ENTERO" hasta terminar la Fase 1.
+    def tipo_de(self, nombre, linea):
+        return "ENTERO"
+
     # Nombre del esqueleto anterior, conservado para no romper llamadas.
     def Programa(self):
         return self.analiza_programa()
