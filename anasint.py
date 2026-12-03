@@ -168,15 +168,16 @@ class AnalizadorSintactico:
         self.comprueba("DosPtos")
         self.analiza_tipo()
         return self.comprueba("PtoComa")
-
-    # tipo_std -> ENTERO | REAL | BOOLEANO
+    
+    # devuelve el tipo leido ("ENTERO", "REAL" o "BOOLEANO") o "ERROR" si no es ninguno de ellos.
     def analiza_tipo(self):
         if self._es({"PR:ENTERO", "PR:REAL", "PR:BOOLEANO"}):
+            tipo = self.token_actual.valor
             self.avanza()
-            return True
+            return tipo
         self._error("PR:ENTERO, PR:REAL o PR:BOOLEANO")
         self.sincroniza({"PtoComa", "PR:INICIO", "EOF"})
-        return False
+        return "ERROR"
 # lista_inst -> instrucción ; lista_inst | λ
     def analiza_lista_sentencias(self, siguientes):
         while self._clave() in self.INICIO_SENTENCIA:
