@@ -1,0 +1,5 @@
+PROGRAMA p;
+VAR a,b,a:ENTERO;
+INICIO
+  a := 1;
+FIN.

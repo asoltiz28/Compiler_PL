@@ -1,0 +1,6 @@
+PROGRAMA p;
+VAR x:ENTERO;
+    p:REAL;
+INICIO
+  x := 1;
+FIN.

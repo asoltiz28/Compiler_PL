@@ -1,0 +1,7 @@
+PROGRAMA p;
+VAR x,y:ENTERO;
+    r:REAL;
+    b:BOOLEANO;
+INICIO
+  x := 1;
+FIN.
