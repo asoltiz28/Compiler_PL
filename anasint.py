@@ -188,8 +188,9 @@ class AnalizadorSintactico:
     def analiza_sentencia(self):
         if self._es("Identif"):
             self.avanza()
-            self.comprueba("OpAsigna")
-            self.analiza_expresion()
+            # si falta algo, no analizar lo que ya no esta
+            if self.comprueba("OpAsigna") or self._clave() in self.INICIO_EXPRESION: 
+                self.analiza_expresion()
         elif self._es("PR:SI"):
             self.analiza_si()
         elif self._es("PR:MIENTRAS"):
