@@ -1,0 +1,4 @@
+PROGRAMA semerrno;
+INICIO
+ESCRIBE(NO 1);
+FIN.

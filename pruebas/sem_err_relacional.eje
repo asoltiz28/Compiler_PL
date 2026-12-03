@@ -1,0 +1,5 @@
+PROGRAMA semerrrelacional;
+VAR b:BOOLEANO;
+INICIO
+b := CIERTO < 1;
+FIN.

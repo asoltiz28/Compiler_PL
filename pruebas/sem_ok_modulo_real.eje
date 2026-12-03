@@ -1,0 +1,4 @@
+PROGRAMA semokmoduloreal;
+INICIO
+ESCRIBE(3.5 % 2);
+FIN.

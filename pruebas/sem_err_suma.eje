@@ -1,0 +1,4 @@
+PROGRAMA semerrsuma;
+INICIO
+ESCRIBE(CIERTO + 1);
+FIN.

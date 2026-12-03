@@ -1,0 +1,4 @@
+PROGRAMA semerro;
+INICIO
+ESCRIBE(FALSO O 2);
+FIN.
