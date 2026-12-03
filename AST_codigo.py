@@ -1,6 +1,9 @@
 #!/usr/bin/env python
 
 class AST:
+    def arbol(self):
+        raise NotImplementedError
+
     def __str__(self):
         return self.arbol()
 
