@@ -6,7 +6,10 @@ from pathlib import Path
 
 import analex
 import flujo
-
+import analex
+import flujo
+import simbolos
+import AST_codigo as AST
 
 class AnalizadorSintactico:
     """Reconoce programas usando el analizador léxico recibido."""
