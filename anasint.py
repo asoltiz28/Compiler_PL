@@ -126,7 +126,7 @@ class AnalizadorSintactico:
         # se guarda en la tabla para que ninguna variable pueda llamarse igual que el programa
         token = self.token_actual
         if self.comprueba("Identif"):
-            self.declarar_variable(token.linea, None, token.valor, "programa")
+            self.declarar_variable(getattr(token, "linea", 0), None, getattr(token, "valor", None), "programa")
         else:
             correcto = False
         correcto = self.comprueba("PtoComa") and correcto
@@ -176,13 +176,13 @@ class AnalizadorSintactico:
         self.comprueba("DosPtos")
         tipo = self.analiza_tipo()
         for id_token in ids:
-            self.declarar_variable(id_token.linea, tipo, id_token.valor, "variable")    
+            self.declarar_variable(getattr(id_token, "linea", 0), tipo, getattr(id_token, "valor", None), "variable")    
         return self.comprueba("PtoComa")
     
     # devuelve el tipo leido ("ENTERO", "REAL" o "BOOLEANO") o "ERROR" si no es ninguno de ellos.
     def analiza_tipo(self):
         if self._es({"PR:ENTERO", "PR:REAL", "PR:BOOLEANO"}):
-            tipo = self.token_actual.valor
+            tipo = getattr(self.token_actual, "valor", "ERROR")
             self.avanza()
             return tipo
         self._error("PR:ENTERO, PR:REAL o PR:BOOLEANO")
@@ -279,131 +279,165 @@ class AnalizadorSintactico:
         izquierda = self.analiza_expresion_simple()
         if not self._es("OpRel"):
             return izquierda
-        # Guarda el operador antes de avanzar para conservar su valor y su linea.
-        operador = getattr(self, "token_actual", None)
+
+        operador = self.token_actual
         self.avanza()
         derecha = self.analiza_expresion_simple()
-        nodo = AST.NodoComparacion(izquierda, derecha, getattr(operador, "linea", 0), getattr(operador, "valor", ""))
-        # Propaga errores de los operandos para evitar diagnosticos en cascada.
-        if getattr(izquierda, "tipo", "ERROR") == "ERROR" or getattr(derecha, "tipo", "ERROR") == "ERROR":
+        linea = getattr(operador, "linea", 0)
+        op = getattr(operador, "valor", "")
+        tipo_izq = getattr(izquierda, "tipo", "ERROR")
+        tipo_der = getattr(derecha, "tipo", "ERROR")
+        nodo = AST.NodoComparacion(izquierda, derecha, linea, op)
+
+        if "ERROR" in (tipo_izq, tipo_der):
             setattr(nodo, "tipo", "ERROR")
             return nodo
+
         numericos = {"ENTERO", "REAL"}
-        # Orden solo admite numeros; igualdad tambien permite dos booleanos.
-        relacionales = {"SimMenor", "SimMayor", "SimMenIgual", "SimMayIgual"}
-        if getattr(operador, "valor", "") in relacionales:
-            valido = getattr(izquierda, "tipo", "ERROR") in numericos and getattr(derecha, "tipo", "ERROR") in numericos
+        comparaciones_orden = {"SimMenor", "SimMayor", "SimMenIgual", "SimMayIgual"}
+        if op in comparaciones_orden:
+            valido = tipo_izq in numericos and tipo_der in numericos
         else:
-            valido = ((getattr(izquierda, "tipo", "ERROR") in numericos and getattr(derecha, "tipo", "ERROR") in numericos)
-                      or (getattr(izquierda, "tipo", "ERROR") == "BOOLEANO" and getattr(derecha, "tipo", "ERROR") == "BOOLEANO"))
-        if not valido:
-            print(f"ERROR SEMANTICO (linea {getattr(operador, 'linea', 0)}): operandos incompatibles para {getattr(operador, 'valor', '')}")
-            setattr(nodo, "tipo", "ERROR")
-        else:
+            valido = ((tipo_izq in numericos and tipo_der in numericos)
+                      or tipo_izq == tipo_der == "BOOLEANO")
+
+        if valido:
             setattr(nodo, "tipo", "BOOLEANO")
+        else:
+            self._error_semantico(linea, f"operandos incompatibles para {op}")
+            setattr(nodo, "tipo", "ERROR")
         return nodo
 
     def analiza_expresion_simple(self):
         izquierda = self.analiza_termino()
         while self._es("OpAdd") or self._es("PR:O"):
-            # Construye el arbol de izquierda a derecha, como indica la gramatica.
-            operador = getattr(self, "token_actual", None)
+            operador = self.token_actual
             self.avanza()
             derecha = self.analiza_termino()
+            linea = getattr(operador, "linea", 0)
+
             if getattr(operador, "cat", "") == "OpAdd":
-                # Suma y resta promueven el resultado a REAL si algun operando lo es.
-                nodo = AST.NodoAritmetico(izquierda, derecha, getattr(operador, "linea", 0), getattr(operador, "valor", ""))
-                valido = getattr(izquierda, "tipo", "ERROR") in {"ENTERO", "REAL"} and getattr(derecha, "tipo", "ERROR") in {"ENTERO", "REAL"}
-                tipo = "REAL" if "REAL" in (getattr(izquierda, "tipo", "ERROR"), getattr(derecha, "tipo", "ERROR")) else "ENTERO"
+                tipo_izq = getattr(izquierda, "tipo", "ERROR")
+                tipo_der = getattr(derecha, "tipo", "ERROR")
+                nodo = AST.NodoAritmetico(
+                    izquierda, derecha, linea, getattr(operador, "valor", "")
+                )
+                valido = tipo_izq in {"ENTERO", "REAL"} and tipo_der in {"ENTERO", "REAL"}
+                tipo_resultado = "REAL" if "REAL" in (tipo_izq, tipo_der) else "ENTERO"
                 nombre_op = getattr(operador, "valor", "")
             else:
-                # O requiere dos operandos BOOLEANO.
-                nodo = AST.NodoLogico(izquierda, derecha, getattr(operador, "linea", 0), "O")
-                valido = getattr(izquierda, "tipo", "ERROR") == getattr(derecha, "tipo", "ERROR") == "BOOLEANO"
-                tipo, nombre_op = "BOOLEANO", "O"
-            if getattr(izquierda, "tipo", "ERROR") == "ERROR" or getattr(derecha, "tipo", "ERROR") == "ERROR":
+                tipo_izq = getattr(izquierda, "tipo", "ERROR")
+                tipo_der = getattr(derecha, "tipo", "ERROR")
+                nodo = AST.NodoLogico(izquierda, derecha, linea, "O")
+                valido = tipo_izq == tipo_der == "BOOLEANO"
+                tipo_resultado = "BOOLEANO"
+                nombre_op = "O"
+
+            if "ERROR" in (tipo_izq, tipo_der):
                 setattr(nodo, "tipo", "ERROR")
             elif not valido:
-                print(f"ERROR SEMANTICO (linea {getattr(operador, 'linea', 0)}): operandos incompatibles para {nombre_op}")
+                self._error_semantico(linea, f"operandos incompatibles para {nombre_op}")
                 setattr(nodo, "tipo", "ERROR")
             else:
-                setattr(nodo, "tipo", tipo)
+                setattr(nodo, "tipo", tipo_resultado)
             izquierda = nodo
         return izquierda
 
     def analiza_termino(self):
         izquierda = self.analiza_factor()
         while self._es("OpMult") or self._es("PR:Y"):
-            operador = getattr(self, "token_actual", None)
+            operador = self.token_actual
             self.avanza()
             derecha = self.analiza_factor()
+            linea = getattr(operador, "linea", 0)
+
             if getattr(operador, "cat", "") == "OpMult":
-                # La division produce REAL; multiplicacion y modulo promueven si procede.
-                nodo = AST.NodoAritmetico(izquierda, derecha, getattr(operador, "linea", 0), getattr(operador, "valor", ""))
-                valido = getattr(izquierda, "tipo", "ERROR") in {"ENTERO", "REAL"} and getattr(derecha, "tipo", "ERROR") in {"ENTERO", "REAL"}
-                tipo = "REAL" if getattr(operador, "valor", "") == "SimDiv" or "REAL" in (getattr(izquierda, "tipo", "ERROR"), getattr(derecha, "tipo", "ERROR")) else "ENTERO"
-                nombre_op = getattr(operador, "valor", "")
+                tipo_izq = getattr(izquierda, "tipo", "ERROR")
+                tipo_der = getattr(derecha, "tipo", "ERROR")
+                op = getattr(operador, "valor", "")
+                nodo = AST.NodoAritmetico(izquierda, derecha, linea, op)
+                valido = tipo_izq in {"ENTERO", "REAL"} and tipo_der in {"ENTERO", "REAL"}
+                tipo_resultado = (
+                    "REAL" if op == "SimDiv" or "REAL" in (tipo_izq, tipo_der)
+                    else "ENTERO"
+                )
+                nombre_op = op
             else:
-                # Y requiere dos operandos BOOLEANO.
-                nodo = AST.NodoLogico(izquierda, derecha, getattr(operador, "linea", 0), "Y")
-                valido = getattr(izquierda, "tipo", "ERROR") == getattr(derecha, "tipo", "ERROR") == "BOOLEANO"
-                tipo, nombre_op = "BOOLEANO", "Y"
-            if getattr(izquierda, "tipo", "ERROR") == "ERROR" or getattr(derecha, "tipo", "ERROR") == "ERROR":
+                tipo_izq = getattr(izquierda, "tipo", "ERROR")
+                tipo_der = getattr(derecha, "tipo", "ERROR")
+                nodo = AST.NodoLogico(izquierda, derecha, linea, "Y")
+                valido = tipo_izq == tipo_der == "BOOLEANO"
+                tipo_resultado = "BOOLEANO"
+                nombre_op = "Y"
+
+            if "ERROR" in (tipo_izq, tipo_der):
                 setattr(nodo, "tipo", "ERROR")
             elif not valido:
-                print(f"ERROR SEMANTICO (linea {getattr(operador, 'linea', 0)}): operandos incompatibles para {nombre_op}")
+                self._error_semantico(linea, f"operandos incompatibles para {nombre_op}")
                 setattr(nodo, "tipo", "ERROR")
             else:
-                setattr(nodo, "tipo", tipo)
+                setattr(nodo, "tipo", tipo_resultado)
             izquierda = nodo
         return izquierda
 
     def analiza_factor(self):
         if self._es("Identif"):
-            # Delega la consulta del tipo al auxiliar provisional de Fase 1.
-            token = getattr(self, "token_actual", None)
+            token = self.token_actual
             self.avanza()
-            return AST.NodoAccesoVariable(getattr(token, "valor", None), getattr(token, "linea", 0),
-                                          self.tipo_de(getattr(token, "valor", None), getattr(token, "linea", 0)))
+            nombre = getattr(token, "valor", None)
+            linea = getattr(token, "linea", 0)
+            return AST.NodoAccesoVariable(nombre, linea, self.tipo_de(nombre, linea))
+
         if self._es("Numero"):
-            # El lexer representa enteros con int y reales con float.
-            token = getattr(self, "token_actual", None)
+            token = self.token_actual
             self.avanza()
             clase = AST.NodoReal if isinstance(getattr(token, "valor", None), float) else AST.NodoEntero
             return clase(getattr(token, "valor", None), getattr(token, "linea", 0))
+
         if self._es({"PR:CIERTO", "PR:FALSO"}):
-            token = getattr(self, "token_actual", None)
+            token = self.token_actual
             self.avanza()
             return AST.NodoBooleano(getattr(token, "valor", None), getattr(token, "linea", 0))
+
         if self._es("PR:NO"):
-            operador = getattr(self, "token_actual", None)
+            operador = self.token_actual
             self.avanza()
             exp = self.analiza_factor()
-            nodo = AST.NodoNo(exp, getattr(operador, "linea", 0))
-            if getattr(exp, "tipo", "ERROR") == "ERROR":
+            linea = getattr(operador, "linea", 0)
+            nodo = AST.NodoNo(exp, linea)
+            tipo_exp = getattr(exp, "tipo", "ERROR")
+            if tipo_exp == "ERROR":
                 setattr(nodo, "tipo", "ERROR")
-            elif getattr(exp, "tipo", "ERROR") != "BOOLEANO":
-                print(f"ERROR SEMANTICO (linea {getattr(operador, 'linea', 0)}): NO requiere un operando BOOLEANO")
+            elif tipo_exp != "BOOLEANO":
+                self._error_semantico(linea, "NO requiere un operando BOOLEANO")
                 setattr(nodo, "tipo", "ERROR")
             else:
                 setattr(nodo, "tipo", "BOOLEANO")
             return nodo
+
         if self._es("ParentAp"):
-            # Convierte en NodoVacio cualquier fallo sintactico dentro del parentesis.
-            linea = getattr(self, "token_actual", None)
-            linea = getattr(linea, "linea", 0)
+            linea = getattr(self.token_actual, "linea", 0)
+            ultimo_error_sintactico = getattr(self, "_ultimo_token_con_error", None)
             self.avanza()
-            errores_antes = self.errores
             exp = self.analiza_expresion()
             cierre_correcto = self.comprueba("ParentCi")
-            if not cierre_correcto or self.errores > errores_antes:
-                return AST.NodoVacio(linea)
+            sintaxis_incorrecta = (
+                not cierre_correcto
+                or getattr(self, "_ultimo_token_con_error", None) is not ultimo_error_sintactico
+            )
+            if sintaxis_incorrecta:
+                nodo = AST.NodoVacio(linea)
+                setattr(nodo, "tipo", "ERROR")
+                return nodo
             return exp
+
         linea = getattr(getattr(self, "token_actual", None), "linea", 0)
         self._error("factor")
         self.sincroniza({"OpAdd", "OpMult", "OpRel", "PR:Y", "PR:O",
                          "ParentCi", "PtoComa", "EOF"})
-        return AST.NodoVacio(linea)
+        nodo = AST.NodoVacio(linea)
+        setattr(nodo, "tipo", "ERROR")
+        return nodo
 
     # Tipo de una variable según la tabla de símbolos, o "ERROR" si no está
     # declarada o no es una variable (por ejemplo, el nombre del programa).
@@ -422,16 +456,13 @@ class AnalizadorSintactico:
     def Programa(self):
         return self.analiza_programa()
 
-
 Sintactico = AnalizadorSintactico
-
 
 def _ruta_fichero(argumento):
     ruta = Path(argumento)
     if ruta.is_absolute():
         return ruta
     return Path(__file__).resolve().parent / ruta
-
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
