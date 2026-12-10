@@ -3,9 +3,6 @@
 
 import sys
 from pathlib import Path
-
-import analex
-import flujo
 import analex
 import flujo
 import simbolos
@@ -126,7 +123,12 @@ class AnalizadorSintactico:
     def analiza_programa(self):
         correcto = True
         correcto = self.comprueba("PR:PROGRAMA") and correcto
-        correcto = self.comprueba("Identif") and correcto
+        # se guarda en la tabla para que ninguna variable pueda llamarse igual que el programa
+        token = self.token_actual
+        if self.comprueba("Identif"):
+            self.declarar_variable(token.linea, None, token.valor, "programa")
+        else:
+            correcto = False
         correcto = self.comprueba("PtoComa") and correcto
         self.analiza_declaraciones()
         correcto = self.comprueba("PR:INICIO") and correcto
