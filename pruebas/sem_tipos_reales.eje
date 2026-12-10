@@ -1,0 +1,8 @@
+PROGRAMA p;
+VAR x:ENTERO;
+    r:REAL;
+    b:BOOLEANO;
+INICIO
+  ESCRIBE(b + x);
+  ESCRIBE(r + x);
+FIN.

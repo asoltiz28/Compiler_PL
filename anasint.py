@@ -405,10 +405,18 @@ class AnalizadorSintactico:
                          "ParentCi", "PtoComa", "EOF"})
         return AST.NodoVacio(linea)
 
-    # Tipo provisional de una variable hasta integrar la tabla de simbolos.
-    # PROVISIONAL: devuelve siempre "ENTERO" hasta terminar la Fase 1.
+    # Tipo de una variable según la tabla de símbolos, o "ERROR" si no está
+    # declarada o no es una variable (por ejemplo, el nombre del programa).
     def tipo_de(self, nombre, linea):
-        return "ENTERO"
+        if not self.tabla.Exists(nombre):
+            self._error_semantico(linea, f"'{nombre}' no está declarada")
+            # Se guarda con tipo ERROR para no repetir el error si vuelve a aparecer.
+            self.tabla.InsertSymbol(nombre, {"tipo": "ERROR", "clase": "variable", "linea": linea})
+            return "ERROR"
+        if self.tabla.GetValue(nombre, "clase") != "variable":
+            self._error_semantico(linea, f"'{nombre}' no es una variable")
+            return "ERROR"
+        return self.tabla.GetValue(nombre, "tipo")
 
     # Nombre del esqueleto anterior, conservado para no romper llamadas.
     def Programa(self):
