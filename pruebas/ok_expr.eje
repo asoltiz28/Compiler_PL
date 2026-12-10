@@ -1,5 +1,5 @@
 PROGRAMA p;
 VAR x,y:ENTERO; b:BOOLEANO; r:REAL;
 INICIO
-b := (x + 1) * 3 >= y Y NO CIERTO O FALSO;
+b := ((x + 1) * 3 >= y) Y NO CIERTO O FALSO;
 FIN.
