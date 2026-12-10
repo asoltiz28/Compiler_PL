@@ -126,7 +126,7 @@ class AnalizadorSintactico:
         # se guarda en la tabla para que ninguna variable pueda llamarse igual que el programa
         token = self.token_actual
         if self.comprueba("Identif"):
-            self.declarar_variable(token.linea, None, token.valor, "programa")
+            self.declarar_variable(getattr(token, "linea", 0), None, getattr(token, "valor", None), "programa")
         else:
             correcto = False
         correcto = self.comprueba("PtoComa") and correcto
@@ -176,13 +176,13 @@ class AnalizadorSintactico:
         self.comprueba("DosPtos")
         tipo = self.analiza_tipo()
         for id_token in ids:
-            self.declarar_variable(id_token.linea, tipo, id_token.valor, "variable")    
+            self.declarar_variable(getattr(id_token, "linea", 0), tipo, getattr(id_token, "valor", None), "variable")    
         return self.comprueba("PtoComa")
     
     # devuelve el tipo leido ("ENTERO", "REAL" o "BOOLEANO") o "ERROR" si no es ninguno de ellos.
     def analiza_tipo(self):
         if self._es({"PR:ENTERO", "PR:REAL", "PR:BOOLEANO"}):
-            tipo = self.token_actual.valor
+            tipo = getattr(self.token_actual, "valor", "ERROR")
             self.avanza()
             return tipo
         self._error("PR:ENTERO, PR:REAL o PR:BOOLEANO")
@@ -290,7 +290,7 @@ class AnalizadorSintactico:
         nodo = AST.NodoComparacion(izquierda, derecha, linea, op)
 
         if "ERROR" in (tipo_izq, tipo_der):
-            nodo.tipo = "ERROR"
+            setattr(nodo, "tipo", "ERROR")
             return nodo
 
         numericos = {"ENTERO", "REAL"}
@@ -302,10 +302,10 @@ class AnalizadorSintactico:
                       or tipo_izq == tipo_der == "BOOLEANO")
 
         if valido:
-            nodo.tipo = "BOOLEANO"
+            setattr(nodo, "tipo", "BOOLEANO")
         else:
             self._error_semantico(linea, f"operandos incompatibles para {op}")
-            nodo.tipo = "ERROR"
+            setattr(nodo, "tipo", "ERROR")
         return nodo
 
     def analiza_expresion_simple(self):
@@ -334,12 +334,12 @@ class AnalizadorSintactico:
                 nombre_op = "O"
 
             if "ERROR" in (tipo_izq, tipo_der):
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
             elif not valido:
                 self._error_semantico(linea, f"operandos incompatibles para {nombre_op}")
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
             else:
-                nodo.tipo = tipo_resultado
+                setattr(nodo, "tipo", tipo_resultado)
             izquierda = nodo
         return izquierda
 
@@ -371,12 +371,12 @@ class AnalizadorSintactico:
                 nombre_op = "Y"
 
             if "ERROR" in (tipo_izq, tipo_der):
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
             elif not valido:
                 self._error_semantico(linea, f"operandos incompatibles para {nombre_op}")
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
             else:
-                nodo.tipo = tipo_resultado
+                setattr(nodo, "tipo", tipo_resultado)
             izquierda = nodo
         return izquierda
 
@@ -407,12 +407,12 @@ class AnalizadorSintactico:
             nodo = AST.NodoNo(exp, linea)
             tipo_exp = getattr(exp, "tipo", "ERROR")
             if tipo_exp == "ERROR":
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
             elif tipo_exp != "BOOLEANO":
                 self._error_semantico(linea, "NO requiere un operando BOOLEANO")
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
             else:
-                nodo.tipo = "BOOLEANO"
+                setattr(nodo, "tipo", "BOOLEANO")
             return nodo
 
         if self._es("ParentAp"):
@@ -427,7 +427,7 @@ class AnalizadorSintactico:
             )
             if sintaxis_incorrecta:
                 nodo = AST.NodoVacio(linea)
-                nodo.tipo = "ERROR"
+                setattr(nodo, "tipo", "ERROR")
                 return nodo
             return exp
 
@@ -436,7 +436,7 @@ class AnalizadorSintactico:
         self.sincroniza({"OpAdd", "OpMult", "OpRel", "PR:Y", "PR:O",
                          "ParentCi", "PtoComa", "EOF"})
         nodo = AST.NodoVacio(linea)
-        nodo.tipo = "ERROR"
+        setattr(nodo, "tipo", "ERROR")
         return nodo
 
     # Tipo provisional hasta integrar la consulta real a la tabla de simbolos.
