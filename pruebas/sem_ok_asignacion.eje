@@ -1,0 +1,10 @@
+PROGRAMA p;
+VAR x:ENTERO;
+    r:REAL;
+    b:BOOLEANO;
+INICIO
+  x := 1 + 2;
+  r := x;
+  r := r * 2;
+  b := x < 3;
+FIN.

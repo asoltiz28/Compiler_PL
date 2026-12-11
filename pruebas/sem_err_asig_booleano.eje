@@ -1,0 +1,7 @@
+PROGRAMA p;
+VAR x:ENTERO;
+    b:BOOLEANO;
+INICIO
+  x := CIERTO;
+  b := 1;
+FIN.

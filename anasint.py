@@ -211,10 +211,17 @@ class AnalizadorSintactico:
     # inst_simple -> id opasigna expresión
     def analiza_sentencia(self):
         if self._es("Identif"):
+            token = self.token_actual
             self.avanza()
+            nombre = token.valor
+            linea = token.linea
+            izda = AST.NodoAccesoVariable(nombre, linea, self.tipo_de(nombre, linea))
             # si falta algo, no analizar lo que ya no esta
             if self.comprueba("OpAsigna") or self._clave() in self.INICIO_EXPRESION: 
-                self.analiza_expresion()
+                exp = self.analiza_expresion()
+                self.comprueba_asignacion(izda.tipo, getattr(exp, "tipo", "ERROR"), linea)
+                return AST.NodoAsignacion(izda, exp, linea)
+            return AST.NodoVacio(linea)
         elif self._es("PR:SI"):
             self.analiza_si()
         elif self._es("PR:MIENTRAS"):
@@ -452,6 +459,16 @@ class AnalizadorSintactico:
             return "ERROR"
         return self.tabla.GetValue(nombre, "tipo")
 
+    # Restricciones 3 y 4: se puede asignar el mismo tipo, o un ENTERO a un REAL.
+    # Si alguno ya es ERROR no se avisa otra vez (el error ya se dio antes).
+    def comprueba_asignacion(self, tipo_var, tipo_exp, linea):
+        if "ERROR" in (tipo_var, tipo_exp):
+            return
+        if tipo_var == tipo_exp:
+            return
+        if tipo_var == "REAL" and tipo_exp == "ENTERO":
+            return
+        self._error_semantico(linea, f"no se puede asignar {tipo_exp} a una variable {tipo_var}")
     # Nombre del esqueleto anterior, conservado para no romper llamadas.
     def Programa(self):
         return self.analiza_programa()

@@ -1,0 +1,6 @@
+PROGRAMA p;
+VAR x:ENTERO;
+INICIO
+  z := 1;
+  z := z + 1;
+FIN.
